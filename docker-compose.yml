@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  freshrss:
+    image: registry.cn-hangzhou.aliyuncs.com/freshrss/freshrss:alpine
+    container_name: freshrss
+    ports:
+      - "8080:80"
+    volumes:
+      - freshrss_data:/var/www/FreshRSS/data
+      - ./freshrss_extensions:/var/www/FreshRSS/extensions
+    environment:
+      - CRON_MIN=*/30
+      - FRESHRSS_ENV=development
+      - FRESHRSS_DB_TYPE=pgsql
+      - FRESHRSS_DB_HOST=postgres
+      - FRESHRSS_DB_NAME=freshrss
+      - FRESHRSS_DB_USER=freshrss
+      - FRESHRSS_DB_PASSWORD=freshrss_password
+      - FRESHRSS_BASE_URL=http://localhost:8080
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    
+  postgres:
+    image: postgres:16-alpine
+    container_name: freshrss-db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=freshrss
+      - POSTGRES_USER=freshrss
+      - POSTGRES_PASSWORD=freshrss_password
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+volumes:
+  freshrss_data:
+  postgres_data:

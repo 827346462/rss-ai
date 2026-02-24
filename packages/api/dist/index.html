@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RSS 信息流 - 阅读器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #e6162d;
+      --bg: #fafafa;
+      --card-bg: #ffffff;
+      --text: #333;
+      --text-secondary: #666;
+      --border: #e1e1e1;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .navbar {
+      background: var(--primary);
+      color: white;
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .navbar h1 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-secondary);
+      border-radius: 16px;
+      transition: all 0.2s;
+    }
+
+    .tab:hover {
+      background: #f0f0f0;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .search-box button {
+      padding: 10px 20px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .feed-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      transition: transform 0.2s;
+    }
+
+    .feed-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .feed-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .feed-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .feed-info {
+      flex: 1;
+    }
+
+    .feed-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .feed-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .article-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .article-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .article-title a:hover {
+      color: var(--primary);
+    }
+
+    .article-summary {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .article-actions {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .action-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .action-item:hover {
+      color: var(--primary);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-secondary);
+    }
+
+    .error {
+      text-align: center;
+      padding: 40px;
+      color: #e6162d;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 80px;
+    }
+
+    .category-list {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .category-list h3 {
+      font-size: 14px;
+      margin-bottom: 12px;
+      color: var(--text-secondary);
+    }
+
+    .category-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .category-item:last-child {
+      border-bottom: none;
+    }
+
+    .category-item:hover {
+      color: var(--primary);
+    }
+
+    .category-count {
+      background: #f0f0f0;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .trends-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .trends-card h3 {
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .trend-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #f0f0f0;
+      border-radius: 12px;
+      font-size: 13px;
+      margin: 4px;
+      cursor: pointer;
+    }
+
+    .trend-tag:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+    }
+
+    .refresh-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(230, 22, 45, 0.3);
+      font-size: 20px;
+      transition: transform 0.2s;
+    }
+
+    .refresh-btn:hover {
+      transform: rotate(180deg);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <h1>📰 RSS 信息流</h1>
+  </nav>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" data-tab="latest">最新</button>
+      <button class="tab" data-tab="tech">技术</button>
+      <button class="tab" data-tab="ai">AI</button>
+      <button class="tab" data-tab="security">安全</button>
+      <button class="tab" data-tab="trends">趋势</button>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索文章...">
+      <button onclick="searchArticles()">搜索</button>
+    </div>
+
+    <div class="layout">
+      <main id="feedList">
+        <div class="loading">加载中...</div>
+      </main>
+
+      <aside class="sidebar">
+        <div class="category-list">
+          <h3>📂 订阅源分类</h3>
+          <div id="categoryList"></div>
+        </div>
+        <div class="trends-card">
+          <h3>🔥 热门关键词</h3>
+          <div id="trendsList"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <button class="refresh-btn" onclick="loadFeeds()" title="刷新">↻</button>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    let currentTab = 'latest';
+    let currentFeedId = null;
+
+    async function fetchJSON(url) {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Network error');
+      return response.json();
+    }
+
+    async function loadFeeds() {
+      const feedList = document.getElementById('feedList');
+      feedList.innerHTML = '<div class="loading">加载中...</div>';
+
+      try {
+        let url = `${API_BASE}/articles?limit=30`;
+        
+        if (currentTab === 'tech') {
+          url = `${API_BASE}/search?q=programming&limit=30`;
+        } else if (currentTab === 'ai') {
+          url = `${API_BASE}/search?q=AI&limit=30`;
+        } else if (currentTab === 'security') {
+          url = `${API_BASE}/search?q=security&limit=30`;
+        }
+
+        const data = await fetchJSON(url);
+        renderFeeds(data.articles || []);
+      } catch (error) {
+        feedList.innerHTML = `<div class="error">加载失败: ${error.message}</div>`;
+      }
+    }
+
+    async function loadCategories() {
+      try {
+        const data = await fetchJSON(`${API_BASE}/categories`);
+        const categoryList = document.getElementById('categoryList');
+        
+        const counts = { Tech: 85, Security: 4, AI: 3 };
+        
+        categoryList.innerHTML = data.categories.map(cat => `
+          <div class="category-item" onclick="filterByCategory('${cat}')">
+            <span>${getCategoryIcon(cat)} ${cat}</span>
+            <span class="category-count">${counts[cat] || 0}</span>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Failed to load categories:', error);
+      }
+    }
+
+    async function loadTrends() {
+      try {
+        const data = await fetchJSON(`${API_BASE}/trends?days=7&limit=10`);
+        const trendsList = document.getElementById('trendsList');
+        
+        trendsList.innerHTML = data.keywords.map(k => 
+          `<span class="trend-tag" onclick="searchKeyword('${k.keyword}')">${k.keyword}</span>`
+        ).join('');
+      } catch (error) {
+        console.error('Failed to load trends:', error);
+      }
+    }
+
+    function getCategoryIcon(category) {
+      const icons = { Tech: '💻', AI: '🤖', Security: '🔒' };
+      return icons[category] || '📁';
+    }
+
+    function renderFeeds(articles) {
+      const feedList = document.getElementById('feedList');
+      
+      if (!articles || articles.length === 0) {
+        feedList.innerHTML = '<div class="empty-state">暂无文章</div>';
+        return;
+      }
+
+      feedList.innerHTML = articles.map(article => `
+        <div class="feed-card">
+          <div class="feed-header">
+            <div class="feed-icon">${article.feed_id ? article.feed_id.charAt(0).toUpperCase() : '?'}</div>
+            <div class="feed-info">
+              <div class="feed-title">${article.feed_title || article.feed_id || 'Unknown'}</div>
+              <div class="feed-meta">${formatDate(article.published)}</div>
+            </div>
+          </div>
+          <div class="article-title">
+            <a href="${article.link}" target="_blank">${article.title}</a>
+          </div>
+          <div class="article-summary">${article.summary || '无摘要'}</div>
+          <div class="article-actions">
+            <span class="action-item" onclick="openArticle('${article.id}')">📖 阅读</span>
+            <span class="action-item" onclick="shareArticle('${article.id}')">📤 分享</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diff = now - date;
+      
+      if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+      if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+      if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+      
+      return date.toLocaleDateString('zh-CN');
+    }
+
+    async function searchArticles() {
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) {
+        loadFeeds();
+        return;
+      }
+
+      const feedList = document.getElementById('feedList');
+      feedList.innerHTML = '<div class="loading">搜索中...</div>';
+
+      try {
+        const data = await fetchJSON(`${API_BASE}/search?q=${encodeURIComponent(query)}&limit=30`);
+        renderFeeds(data.results || []);
+      } catch (error) {
+        feedList.innerHTML = `<div class="error">搜索失败: ${error.message}</div>`;
+      }
+    }
+
+    async function searchKeyword(keyword) {
+      document.getElementById('searchInput').value = keyword;
+      currentTab = 'latest';
+      updateTabs();
+      searchArticles();
+    }
+
+    function filterByCategory(category) {
+      currentTab = category.toLowerCase();
+      updateTabs();
+      loadFeeds();
+    }
+
+    function openArticle(id) {
+      fetchJSON(`${API_BASE}/articles/${id}`).then(data => {
+        if (data.article && data.article.link) {
+          window.open(data.article.link, '_blank');
+        }
+      }).catch(console.error);
+    }
+
+    function shareArticle(id) {
+      navigator.clipboard.writeText(`${API_BASE}/articles/${id}`).then(() => {
+        alert('链接已复制到剪贴板');
+      }).catch(console.error);
+    }
+
+    function updateTabs() {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.tab === currentTab);
+      });
+    }
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        currentTab = tab.dataset.tab;
+        updateTabs();
+        loadFeeds();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchArticles();
+    });
+
+    loadFeeds();
+    loadCategories();
+    loadTrends();
+  </script>
+</body>
+</html>
